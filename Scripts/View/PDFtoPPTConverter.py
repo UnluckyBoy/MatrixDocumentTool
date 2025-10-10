@@ -5,9 +5,17 @@
 @Date    : 2025/10/8
 @Desc    : 
 """
+"""
+@Project : MatrixDocumentTool
+@File    : PDFtoPPTConverter.py
+@Author  : matrix
+@Date    : 2025/10/8
+@Desc    : 
+"""
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 import os
+import sys
 import threading
 from pdf2image import convert_from_path
 from pptx import Presentation
@@ -20,12 +28,47 @@ class PDFtoPPTConverter:
         # 保存父容器引用
         self.parent = parent
 
+        # 设置 poppler 路径
+        self.setup_poppler_path()
+
         # 初始化变量
         self.pdf_path = tk.StringVar()
         self.ppt_path = tk.StringVar()
         self.conversion_in_progress = False
 
         self.setup_ui()
+
+    def setup_poppler_path(self):
+        """设置 poppler 路径"""
+        # 可能的 poppler 路径
+        possible_paths = [
+            # 项目内的 poppler 目录
+            os.path.join(os.path.dirname(__file__), "..", "..", "poppler", "Library", "bin"),
+            os.path.join(os.path.dirname(__file__), "..", "..", "poppler", "bin"),
+            os.path.join(os.path.dirname(__file__), "..", "poppler", "Library", "bin"),
+            os.path.join(os.path.dirname(__file__), "..", "poppler", "bin"),
+            os.path.join(os.path.dirname(__file__), "poppler", "Library", "bin"),
+            os.path.join(os.path.dirname(__file__), "poppler", "bin"),
+            # 系统常见安装路径
+            r"C:\poppler\Library\bin",
+            r"C:\poppler\bin",
+            r"C:\Program Files\poppler\Library\bin",
+            r"C:\Program Files\poppler\bin",
+            r"C:\Program Files (x86)\poppler\Library\bin",
+            r"C:\Program Files (x86)\poppler\bin",
+        ]
+
+        # 检查并添加 poppler 路径
+        for path in possible_paths:
+            abs_path = os.path.abspath(path)
+            if os.path.exists(abs_path):
+                os.environ["PATH"] = abs_path + os.pathsep + os.environ["PATH"]
+                print(f"找到 poppler 路径: {abs_path}")
+                self.poppler_path = abs_path
+                break
+        else:
+            print("警告: 未找到 poppler，PDF转PPT功能可能无法正常工作")
+            self.poppler_path = None
 
     def setup_ui(self):
         # 主框架
@@ -191,7 +234,9 @@ class PDFtoPPTConverter:
 
             # 转换PDF为图像
             self.log(f"正在将PDF页面转换为图像 (DPI: {dpi})...")
-            images = convert_from_path(self.pdf_path.get(), dpi=dpi)
+
+            # 首先尝试使用 pdf2image + poppler
+            images = self.convert_pdf_to_images(self.pdf_path.get(), dpi)
 
             # 创建PPT
             self.log("正在创建PPT文档...")
@@ -244,11 +289,80 @@ class PDFtoPPTConverter:
         except Exception as e:
             self.log(f"转换出错: {str(e)}")
             self.status_label.config(text="转换失败", fg="#e74c3c")
-            messagebox.showerror("错误", f"转换过程中出现错误:\n{str(e)}")
+
+            # 如果是 poppler 相关的错误，显示更友好的提示
+            if "poppler" in str(e).lower() or "page count" in str(e).lower():
+                error_msg = (
+                    f"转换失败: {str(e)}\n\n"
+                    "PDF转PPT功能需要 poppler 工具支持。\n"
+                    "请下载 poppler 并解压到项目目录下的 poppler 文件夹中。\n\n"
+                    "下载地址: http://blog.alivate.com.au/poppler-windows/\n\n"
+                    "或者您可以尝试安装 PyMuPDF 作为替代方案:\n"
+                    "pip install PyMuPDF"
+                )
+                messagebox.showerror("错误", error_msg)
+            else:
+                messagebox.showerror("错误", f"转换过程中出现错误:\n{str(e)}")
 
         finally:
             self.conversion_in_progress = False
             self.convert_btn.config(state="normal", text="开始转换")
+
+    def convert_pdf_to_images(self, pdf_path, dpi=200):
+        """将PDF转换为图像，支持多种方法"""
+        # 方法1: 尝试使用 pdf2image + poppler
+        try:
+            if self.poppler_path:
+                self.log(f"使用 pdf2image + poppler (路径: {self.poppler_path})")
+                return convert_from_path(pdf_path, dpi=dpi, poppler_path=self.poppler_path)
+            else:
+                self.log("使用 pdf2image (系统路径)")
+                return convert_from_path(pdf_path, dpi=dpi)
+        except Exception as e:
+            self.log(f"pdf2image 失败: {str(e)}")
+
+            # 方法2: 尝试使用 PyMuPDF (fitz)
+            try:
+                self.log("尝试使用 PyMuPDF (fitz)...")
+                return self.convert_pdf_to_images_with_fitz(pdf_path, dpi)
+            except ImportError:
+                self.log("PyMuPDF 未安装")
+                raise Exception("无法转换PDF: 请安装 poppler 或 PyMuPDF")
+            except Exception as e2:
+                self.log(f"PyMuPDF 也失败: {str(e2)}")
+                raise Exception(f"所有PDF转换方法都失败: {str(e)}; {str(e2)}")
+
+    def convert_pdf_to_images_with_fitz(self, pdf_path, dpi=200):
+        """使用 PyMuPDF (fitz) 将 PDF 转换为图像"""
+        import fitz  # PyMuPDF
+        from PIL import Image
+        import io
+
+        self.log(f"使用 PyMuPDF 转换PDF (DPI: {dpi})")
+
+        doc = fitz.open(pdf_path)
+        images = []
+
+        for page_num in range(len(doc)):
+            page = doc.load_page(page_num)
+            # 计算缩放因子
+            zoom = dpi / 72  # 72是默认DPI
+            mat = fitz.Matrix(zoom, zoom)
+            pix = page.get_pixmap(matrix=mat)
+            img_data = pix.tobytes("png")
+
+            # 将字节数据转换为 PIL 图像
+            img = Image.open(io.BytesIO(img_data))
+            images.append(img)
+
+            # 更新进度显示
+            progress = (page_num + 1) / len(doc) * 50  # 这部分占50%的进度
+            self.progress["value"] = progress
+            self.status_label.config(text=f"PyMuPDF处理第 {page_num + 1}/{len(doc)} 页...")
+            self.parent.update_idletasks()
+
+        doc.close()
+        return images
 
     def log(self, message):
         self.log_text.insert(tk.END, f"{message}\n")
