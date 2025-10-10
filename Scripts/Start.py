@@ -192,32 +192,6 @@ class MainApplication:
         )
         welcome_label.pack(pady=50)
 
-        # # 欢迎文本
-        # welcome_text = tk.Label(
-        #     welcome_frame,
-        #     text="请从左侧边栏选择您要使用的工具",
-        #     font=("Arial", 12),
-        #     fg="#7f8c8d"
-        # )
-        # welcome_text.pack(pady=10)
-
-        # # 功能描述
-        # features_frame = ttk.Frame(welcome_frame)
-        # features_frame.pack(pady=30)
-        #
-        # features = [
-        #     "✓ PDF转Word文档转换",
-        #     "✓ 更多功能开发中..."
-        # ]
-        # for feature in features:
-        #     feature_label = tk.Label(
-        #         features_frame,
-        #         text=feature,
-        #         font=("Arial", 10),
-        #         fg="#27ae60"
-        #     )
-        #     feature_label.pack(pady=5)
-
         self.current_frame = welcome_frame
     def show_converter(self,converter_type):
         self.clear_content()
@@ -265,100 +239,6 @@ class MainApplication:
         )
         error_label.pack(pady=20)
         pass
-
-    # def show_pdf_word_converter(self):
-    #     """显示PDF转换工具界面"""
-    #     self.clear_content()
-    #     # 创建一个容器框架来居中PDF转换工具
-    #     container_frame = ttk.Frame(self.content_frame)
-    #     container_frame.pack(fill=tk.BOTH, expand=True)
-    #
-    #     # 使用grid布局管理器实现居中
-    #     container_frame.grid_rowconfigure(0, weight=1)
-    #     container_frame.grid_rowconfigure(2, weight=1)
-    #     container_frame.grid_columnconfigure(0, weight=1)
-    #     container_frame.grid_columnconfigure(2, weight=1)
-    #
-    #     # 创建PDF转换工具的容器
-    #     pdf_container = ttk.Frame(container_frame, width=450, height=500)
-    #     pdf_container.grid(row=1, column=1, sticky="nsew")
-    #
-    #     # 添加标题
-    #     title_label = tk.Label(
-    #         pdf_container,
-    #         text="PDF转Word工具",
-    #         font=("Arial", 16, "bold"),
-    #         fg="#2c3e50"
-    #     )
-    #     title_label.pack(pady=10)
-    #
-    #     # 创建PDF转换工具的实例
-    #     try:
-    #         PDFtoWordConverter(pdf_container)
-    #         # pdf_converter = PDFtoWordConverter(pdf_container)
-    #         # pdf_converter.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
-    #     except Exception as e:
-    #         # 如果PDFtoWordConverter类还没有适配，显示错误信息
-    #         error_label = tk.Label(
-    #             pdf_container,
-    #             text=f"加载PDF转换工具时出错: {str(e)}",
-    #             font=("Arial", 10),
-    #             fg="#e74c3c"
-    #         )
-    #         error_label.pack(pady=20)
-    #         # 显示如何修复的提示
-    #         hint_label = tk.Label(
-    #             pdf_container,
-    #             text="请确保PDFtoWordConverter类已适配为可嵌入Frame的版本",
-    #             font=("Arial", 8),
-    #             fg="#7f8c8d"
-    #         )
-    #         hint_label.pack()
-    #
-    #     self.current_frame = container_frame
-    #
-    # def show_pdf_powerpoint_converter(self):
-    #     """显示PDF转PPT工具界面"""
-    #     self.clear_content()
-    #
-    #     # 创建一个容器框架
-    #     container_frame = ttk.Frame(self.content_frame)
-    #     container_frame.pack(fill=tk.BOTH, expand=True)
-    #
-    #     # 使用grid布局管理器实现居中
-    #     container_frame.grid_rowconfigure(0, weight=1)
-    #     container_frame.grid_rowconfigure(2, weight=1)
-    #     container_frame.grid_columnconfigure(0, weight=1)
-    #     container_frame.grid_columnconfigure(2, weight=1)
-    #
-    #     # 创建PDF转换工具的容器
-    #     converter_container = ttk.Frame(container_frame)
-    #     converter_container.grid(row=1, column=1, sticky="nsew")
-    #
-    #     # 创建PDF转PPT工具的实例
-    #     try:
-    #         pdf_converter = PDFtoPPTConverter(converter_container)
-    #     except Exception as e:
-    #         # 如果PDFtoPPTConverter类还没有适配，显示错误信息
-    #         error_label = tk.Label(
-    #             converter_container,
-    #             text=f"加载PDF转PPT工具时出错: {str(e)}",
-    #             font=("Arial", 10),
-    #             fg="#e74c3c"
-    #         )
-    #         error_label.pack(pady=20)
-    #
-    #         # 显示如何修复的提示
-    #         hint_label = tk.Label(
-    #             converter_container,
-    #             text="请确保PDFtoPPTConverter类已适配为可嵌入Frame的版本",
-    #             font=("Arial", 8),
-    #             fg="#7f8c8d"
-    #         )
-    #         hint_label.pack()
-    #
-    #     self.current_frame = container_frame
-    #     pass
 
     @staticmethod
     def placeholder_function():
@@ -429,11 +309,102 @@ class MainApplication:
         self.root.quit()
         self.root.destroy()
 
+    # def on_closing(self):
+    #     """处理窗口关闭事件"""
+    #     # 隐藏窗口而不是关闭
+    #     self.root.withdraw()
+    # pass
+
     def on_closing(self):
-        """处理窗口关闭事件"""
-        # 隐藏窗口而不是关闭
+        """处理窗口关闭事件 - 询问用户选择"""
+        # 创建自定义对话框
+        choice_dialog = tk.Toplevel(self.root)
+        choice_dialog.title("Matrix工具助手")
+        choice_dialog.geometry("300x150")
+        choice_dialog.resizable(False, False)
+        choice_dialog.transient(self.root)  # 设置为父窗口的临时窗口
+        choice_dialog.grab_set()  # 模态对话框
+
+        # 居中显示对话框
+        choice_dialog.update_idletasks()
+        x = self.root.winfo_x() + (self.root.winfo_width() - choice_dialog.winfo_width()) // 2
+        y = self.root.winfo_y() + (self.root.winfo_height() - choice_dialog.winfo_height()) // 2
+        choice_dialog.geometry(f"+{x}+{y}")
+
+        # 设置对话框图标（如果可能）
+        try:
+            choice_dialog.iconbitmap("Assets/Img/head_64x64_normal.ico")
+        except:
+            pass
+
+        # 对话框内容
+        message_label = tk.Label(
+            choice_dialog,
+            text="温馨提示",
+            font=("Arial", 12, "bold"),
+            pady=10
+        )
+        message_label.pack()
+
+        info_label = tk.Label(
+            choice_dialog,
+            text="关闭程序将完全退出，\n隐藏到托盘程序会继续在后台运行。",
+            font=("Arial", 10),
+            fg="#7f8c8d",
+            pady=5
+        )
+        info_label.pack()
+
+        # 按钮框架
+        button_frame = tk.Frame(choice_dialog)
+        button_frame.pack(pady=15)
+
+        # 隐藏到托盘按钮
+        hide_button = tk.Button(
+            button_frame,
+            text="隐藏到托盘",
+            command=lambda: self.hide_and_close_dialog(choice_dialog),
+            bg="#3498db",
+            fg="white",
+            font=("Arial", 10),
+            width=12
+        )
+        hide_button.pack(side=tk.LEFT, padx=5)
+
+        # 关闭程序按钮
+        quit_button = tk.Button(
+            button_frame,
+            text="关闭程序",
+            command=lambda: self.quit_and_close_dialog(choice_dialog),
+            bg="#e74c3c",
+            fg="white",
+            font=("Arial", 10),
+            width=12
+        )
+        quit_button.pack(side=tk.LEFT, padx=5)
+
+        # 取消按钮
+        cancel_button = tk.Button(
+            button_frame,
+            text="取消",
+            command=choice_dialog.destroy,
+            bg="#7f8c8d",
+            fg="white",
+            font=("Arial", 10),
+            width=8
+        )
+        cancel_button.pack(side=tk.LEFT, padx=5)
+
+    def hide_and_close_dialog(self, dialog):
+        """隐藏到托盘并关闭对话框"""
+        dialog.destroy()
         self.root.withdraw()
-    pass
+
+    def quit_and_close_dialog(self, dialog):
+        """退出程序并关闭对话框"""
+        dialog.destroy()
+        self.root.quit()
+        self.root.destroy()
 
 
 def main():
